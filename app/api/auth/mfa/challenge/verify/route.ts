@@ -3,6 +3,7 @@ export const runtime = "edge";
 import { getRequestContext } from "@cloudflare/next-on-pages";
 import { type NextRequest, NextResponse } from "next/server";
 import { setAccountSessionsCookie } from "@/lib/account-sessions";
+import { getClientIp } from "@/lib/client-ip";
 import { getDatabase } from "@/lib/d1-client";
 import {
     logAuditEvent,
@@ -91,10 +92,7 @@ export async function POST(request: NextRequest) {
     if (!user)
         return NextResponse.json({ error: "User not found" }, { status: 404 });
 
-    const ipAddress =
-        request.headers.get("x-forwarded-for")?.split(",")[0].trim() ||
-        request.headers.get("cf-connecting-ip") ||
-        "unknown";
+    const ipAddress = getClientIp(request.headers);
     const userAgent = request.headers.get("user-agent") || "unknown";
     const kv = (getRequestContext().env as any).KV as KVNamespace;
 
