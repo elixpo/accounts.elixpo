@@ -183,10 +183,12 @@ export function createLoginRateLimiter(): DatabaseRateLimiter {
 }
 
 export function createRegisterRateLimiter(): DatabaseRateLimiter {
+    // A person signs up once; scripted sign-ups (Dec 2026 incident) ran at
+    // ~1 every 12s, under the old 5/min limit.
     return new DatabaseRateLimiter({
-        windowMs: 60 * 1000,
-        maxRequests: 5,
-        blockDurationMs: 30 * 60 * 1000,
+        windowMs: 15 * 60 * 1000,
+        maxRequests: 3,
+        blockDurationMs: 60 * 60 * 1000,
     });
 }
 

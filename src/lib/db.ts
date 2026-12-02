@@ -4,6 +4,7 @@
  */
 
 import type { D1Database } from "@cloudflare/workers-types";
+import { getClientIp } from "./client-ip";
 
 export async function createUser(
     db: D1Database,
@@ -357,10 +358,7 @@ export async function updateUserLastLogin(db: D1Database, userId: string) {
 
 export function deriveSessionContext(request: Request | { headers: Headers }) {
     const headers = request.headers;
-    const ipAddress =
-        headers.get("cf-connecting-ip") ||
-        headers.get("x-forwarded-for")?.split(",")[0].trim() ||
-        null;
+    const ipAddress = getClientIp(headers, "") || null;
     const ua = headers.get("user-agent") || "";
 
     const country = headers.get("cf-ipcountry") || null;

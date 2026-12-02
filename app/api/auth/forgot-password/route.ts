@@ -1,6 +1,7 @@
 export const runtime = "edge";
 
 import { type NextRequest, NextResponse } from "next/server";
+import { getClientIp } from "@/lib/client-ip";
 import { getDatabase } from "@/lib/d1-client";
 import { sendMail } from "@/lib/mails";
 import { createPasswordResetRateLimiter } from "@/lib/rate-limit";
@@ -23,10 +24,7 @@ export async function POST(request: NextRequest) {
         }
 
         const db = await getDatabase();
-        const ipAddress =
-            request.headers.get("x-forwarded-for")?.split(",")[0].trim() ||
-            request.headers.get("cf-connecting-ip") ||
-            "unknown";
+        const ipAddress = getClientIp(request.headers);
 
         const rateLimiter = createPasswordResetRateLimiter();
         const rateLimit = await rateLimiter.check(
