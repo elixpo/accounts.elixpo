@@ -4,6 +4,7 @@ import { getRequestContext } from "@cloudflare/next-on-pages";
 import { type NextRequest, NextResponse } from "next/server";
 import { setAccountSessionsCookie } from "@/lib/account-sessions";
 import { getClientIp } from "@/lib/client-ip";
+import { guardCodeAttempt } from "@/lib/code-attempt-guard";
 import { getDatabase } from "@/lib/d1-client";
 import {
     logAuditEvent,
@@ -94,6 +95,14 @@ export async function POST(request: NextRequest) {
 
     const ipAddress = getClientIp(request.headers);
     const userAgent = request.headers.get("user-agent") || "unknown";
+
+    const limited = await guardCodeAttempt(db, {
+        endpoint: "mfa_challenge",
+        target: user.id,
+        ip: ipAddress,
+    });
+    if (limited) return limited;
+
     const kv = (getRequestContext().env as any).KV as KVNamespace;
 
     // ── Branch on method ───────────────────────────────────────────────
