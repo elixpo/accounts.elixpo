@@ -12,6 +12,7 @@ import {
     logAuditEvent,
     createRefreshToken as storeRefreshToken,
 } from "@/lib/db";
+import { isDisposableEmail, normalizeEmail } from "@/lib/email-address";
 import { createAccessToken, createRefreshToken } from "@/lib/jwt";
 import { sendMail } from "@/lib/mails";
 import { hashPassword } from "@/lib/password";
@@ -44,7 +45,8 @@ function isReservedEmailDomain(email: string): boolean {
 export async function POST(request: NextRequest) {
     try {
         const body: any = await request.json();
-        const { email, password, provider } = body;
+        const { password, provider } = body;
+        const email = normalizeEmail(body.email);
 
         // Get request metadata for audit log
         const ipAddress = getClientIp(request.headers);
@@ -117,6 +119,25 @@ export async function POST(request: NextRequest) {
             return NextResponse.json(
                 {
                     error: "This email domain is reserved and can't be used to create an account.",
+                },
+                { status: 403 },
+            );
+        }
+
+        // Throwaway inboxes let anyone produce a "verified" address.
+        if (isDisposableEmail(email)) {
+            await logAuditEvent(db, {
+                id: generateUUID(),
+                eventType: "registration",
+                provider: "email",
+                ipAddress,
+                userAgent,
+                status: "failure",
+                errorMessage: "Disposable email domain",
+            });
+            return NextResponse.json(
+                {
+                    error: "Temporary or disposable email addresses can't be used. Please use a permanent address.",
                 },
                 { status: 403 },
             );

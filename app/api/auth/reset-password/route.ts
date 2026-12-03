@@ -2,6 +2,7 @@ export const runtime = "edge";
 
 import { type NextRequest, NextResponse } from "next/server";
 import { getDatabase } from "@/lib/d1-client";
+import { normalizeEmail } from "@/lib/email-address";
 import { hashPassword } from "@/lib/password";
 
 /**
@@ -62,7 +63,8 @@ export async function POST(request: NextRequest) {
         }
 
         // --- Full reset mode ---
-        const { email, code, newPassword } = body;
+        const { code, newPassword } = body;
+        const email = normalizeEmail(body.email);
 
         if (!email || !code || !newPassword) {
             return NextResponse.json(
@@ -80,7 +82,9 @@ export async function POST(request: NextRequest) {
 
         // Look up user
         const user = (await db
-            .prepare("SELECT id FROM users WHERE email = ?")
+            .prepare(
+                "SELECT id FROM users WHERE lower(email) = lower(?) AND is_active = 1 ORDER BY email_verified DESC, created_at ASC LIMIT 1",
+            )
             .bind(email)
             .first()) as any;
 

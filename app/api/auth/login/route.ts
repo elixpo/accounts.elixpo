@@ -14,6 +14,7 @@ import {
     updateUserLastLogin,
     updateUserSessionContext,
 } from "@/lib/db";
+import { normalizeEmail } from "@/lib/email-address";
 import { createAccessToken, createRefreshToken } from "@/lib/jwt";
 import { verifyPassword } from "@/lib/password";
 import { createLoginRateLimiter } from "@/lib/rate-limit";
@@ -34,7 +35,8 @@ import { generateUUID, hashString } from "@/lib/webcrypto";
 export async function POST(request: NextRequest) {
     try {
         const body: any = await request.json();
-        const { email, password, provider, rememberMe } = body;
+        const { password, provider, rememberMe } = body;
+        const email = normalizeEmail(body.email);
 
         const ipAddress = getClientIp(request.headers);
         const userAgent = request.headers.get("user-agent") || "unknown";
