@@ -3,6 +3,7 @@ export const runtime = "edge";
 import { type NextRequest, NextResponse } from "next/server";
 import { getClientIp } from "@/lib/client-ip";
 import { getDatabase } from "@/lib/d1-client";
+import { normalizeEmail } from "@/lib/email-address";
 import { sendMail } from "@/lib/mails";
 import { createPasswordResetRateLimiter } from "@/lib/rate-limit";
 import { generateNumericOtp, generateUUID } from "@/lib/webcrypto";
@@ -14,9 +15,10 @@ import { generateNumericOtp, generateUUID } from "@/lib/webcrypto";
  */
 export async function POST(request: NextRequest) {
     try {
-        const { email } = (await request.json()) as { email?: string };
+        const body = (await request.json()) as { email?: string };
+        const email = normalizeEmail(body.email);
 
-        if (!email?.includes("@")) {
+        if (!email.includes("@")) {
             return NextResponse.json(
                 { error: "A valid email address is required" },
                 { status: 400 },
@@ -50,7 +52,7 @@ export async function POST(request: NextRequest) {
         // Look up user — always return success to avoid user enumeration
         const user = (await db
             .prepare(
-                "SELECT id, email, password_hash, display_name FROM users WHERE email = ?",
+                "SELECT id, email, password_hash, display_name FROM users WHERE lower(email) = lower(?) AND is_active = 1 ORDER BY email_verified DESC, created_at ASC LIMIT 1",
             )
             .bind(email)
             .first()) as any;
