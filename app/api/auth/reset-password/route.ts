@@ -1,6 +1,8 @@
 export const runtime = "edge";
 
 import { type NextRequest, NextResponse } from "next/server";
+import { getClientIp } from "@/lib/client-ip";
+import { guardCodeAttempt } from "@/lib/code-attempt-guard";
 import { getDatabase } from "@/lib/d1-client";
 import { normalizeEmail } from "@/lib/email-address";
 import { hashPassword } from "@/lib/password";
@@ -65,6 +67,15 @@ export async function POST(request: NextRequest) {
         // --- Full reset mode ---
         const { code, newPassword } = body;
         const email = normalizeEmail(body.email);
+
+        if (email && code) {
+            const limited = await guardCodeAttempt(await getDatabase(), {
+                endpoint: "reset_password",
+                target: email,
+                ip: getClientIp(request.headers),
+            });
+            if (limited) return limited;
+        }
 
         if (!email || !code || !newPassword) {
             return NextResponse.json(

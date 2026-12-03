@@ -192,6 +192,29 @@ export function createRegisterRateLimiter(): DatabaseRateLimiter {
     });
 }
 
+/**
+ * Guesses at a short numeric code (email verification, password reset, 2FA),
+ * keyed by the account or address being targeted. 10 guesses per 15 minutes
+ * makes a 6-digit code that expires in 10 minutes practically unguessable.
+ * (Dec 2026 incident: ~7M POSTs to /api/auth/verify-email.)
+ */
+export function createCodeTargetRateLimiter(): DatabaseRateLimiter {
+    return new DatabaseRateLimiter({
+        windowMs: 15 * 60 * 1000,
+        maxRequests: 10,
+        blockDurationMs: 60 * 60 * 1000,
+    });
+}
+
+/** Code guesses from one IP across all targets. */
+export function createCodeIpRateLimiter(): DatabaseRateLimiter {
+    return new DatabaseRateLimiter({
+        windowMs: 15 * 60 * 1000,
+        maxRequests: 30,
+        blockDurationMs: 60 * 60 * 1000,
+    });
+}
+
 export function createPasswordResetRateLimiter(): DatabaseRateLimiter {
     return new DatabaseRateLimiter({
         windowMs: 60 * 60 * 1000,
